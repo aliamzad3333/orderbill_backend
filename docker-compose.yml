@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:7.0
+    container_name: orderbill_mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: billmanagementsystem
+    volumes:
+      - mongodb_data:/data/db
+      - ./scripts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    networks:
+      - orderbill_network
+
+  # Order Bill API
+  api:
+    build: .
+    container_name: orderbill_api
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      - PORT=8081
+      - GIN_MODE=release
+      - MONGO_URI=mongodb://admin:password123@mongodb:27017/billmanagementsystem?authSource=admin
+      - DB_NAME=billmanagementsystem
+      - USER_COLLECTION=users
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+      - TOKEN_EXPIRY_HOURS=24
+      - ENVIRONMENT=production
+    depends_on:
+      - mongodb
+    networks:
+      - orderbill_network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8081/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  mongodb_data:
+
+networks:
+  orderbill_network:
+    driver: bridge
