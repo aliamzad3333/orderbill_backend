@@ -77,7 +77,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 	}
 
 	log.Printf("[Handler] Login successful for user: %s", req.Email)
-	c.JSON(http.StatusOK, response)
+	c.JSON(http.StatusOK, gin.H{"token": response.Token})
 }
 
 type TestHashRequest struct {
